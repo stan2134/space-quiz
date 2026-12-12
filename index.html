@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ff">
+  <title>Cosmic Quiz — Space Explorer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f4ff;
+      --surface: #fff;
+      --surface-soft: #f7f6ff;
+      --ink: #24213b;
+      --muted: #77748d;
+      --line: #e9e7f2;
+      --accent: #7257e8;
+      --accent-strong: #5d43d2;
+      --accent-wash: #eeeaff;
+      --correct: #21865b;
+      --correct-wash: #e8f8ef;
+      --wrong: #c84e67;
+      --wrong-wash: #fff0f2;
+      --shadow: 0 24px 70px rgb(52 42 100 / 11%);
+      --hex-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='84' viewBox='0 0 96 84'%3E%3Cg fill='none' stroke='%237b73c5' stroke-opacity='.23' stroke-width='1'%3E%3Cpath d='M12 1h24l12 20-12 20H12L0 21zM60 43h24l12 20-12 20H60L48 63z'/%3E%3C/g%3E%3Cg fill='%237b73c5' fill-opacity='.3'%3E%3Ccircle cx='72' cy='10' r='1'/%3E%3Ccircle cx='22' cy='66' r='1'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #151421;
+      --surface: #201e30;
+      --surface-soft: #29263c;
+      --ink: #f5f2ff;
+      --muted: #aaa5c2;
+      --line: #39354f;
+      --accent: #ad97ff;
+      --accent-strong: #c2b4ff;
+      --accent-wash: #383151;
+      --correct: #83e0af;
+      --correct-wash: #203a32;
+      --wrong: #ff9aab;
+      --wrong-wash: #442832;
+      --shadow: 0 24px 70px rgb(0 0 0 / 28%);
+      --hex-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='84' viewBox='0 0 96 84'%3E%3Cg fill='none' stroke='%23a899ff' stroke-opacity='.2' stroke-width='1'%3E%3Cpath d='M12 1h24l12 20-12 20H12L0 21zM60 43h24l12 20-12 20H60L48 63z'/%3E%3C/g%3E%3Cg fill='%23a899ff' fill-opacity='.35'%3E%3Ccircle cx='72' cy='10' r='1'/%3E%3Ccircle cx='22' cy='66' r='1'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 12%, rgb(181 165 255 / 20%), transparent 30%),
+        radial-gradient(ellipse at 90% 86%, rgb(255 197 221 / 20%), transparent 32%),
+        var(--hex-grid),
+        var(--page);
+      background-size: auto, auto, 112px 98px, auto;
+      font-family: "Avenir Next", Avenir, "Segoe UI", Inter, system-ui, sans-serif;
+      transition: background-color .25s ease, color .25s ease;
+    }
+
+    button { font: inherit; }
+
+    .quiz {
+      width: min(100%, 520px);
+      padding: 30px;
+      border: 1px solid color-mix(in srgb, var(--line), transparent 12%);
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      animation: arrive .55s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .topline, .progress-label, .footer, .feedback, .question-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .79rem;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .brand-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--accent-wash);
+      font-size: 1.15rem;
+      letter-spacing: 0;
+    }
+
+    .theme-toggle {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--ink);
+      background: var(--surface);
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease;
+    }
+
+    .theme-toggle:hover { transform: rotate(-12deg) scale(1.06); background: var(--surface-soft); }
+    .progress-block { margin-top: 30px; }
+    .progress-label { margin-bottom: 10px; color: var(--muted); font-size: .83rem; font-weight: 650; }
+    .progress-label strong { color: var(--ink); }
+
+    .progress-track {
+      height: 9px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: var(--surface-soft);
+    }
+
+    .progress-fill {
+      width: 10%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #9276f6, #eb85c4);
+      transition: width .45s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .question-area { min-height: 330px; padding-top: 31px; }
+    .question-heading {
+      padding: 7px 9px 7px 11px;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 82%);
+      border-left: 3px solid color-mix(in srgb, var(--accent), transparent 25%);
+      border-radius: 14px;
+      background-color: var(--surface-soft);
+      background-image: var(--hex-grid), linear-gradient(110deg, var(--accent-wash), var(--surface-soft) 62%, var(--accent-wash));
+      background-size: 54px 47px, auto;
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%);
+    }
+
+    :root[data-theme="dark"] .question-heading { box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%); }
+    .eyebrow { color: var(--accent); font-size: .78rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .score-pill { padding: 7px 11px; border-radius: 99px; color: var(--accent-strong); background: var(--accent-wash); font-size: .8rem; font-weight: 750; }
+    h1 { margin: 18px 0 24px; font-size: clamp(1.55rem, 5vw, 2rem); line-height: 1.25; letter-spacing: -.035em; }
+
+    .answers { display: grid; gap: 11px; }
+
+    .answer {
+      width: 100%;
+      min-height: 55px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 15px;
+      color: var(--ink);
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+    }
+
+    .answer:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--accent); background: var(--surface-soft); }
+    .answer:focus-visible, .theme-toggle:focus-visible, .next-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .answer:disabled { cursor: default; }
+
+    .answer-letter {
+      flex: 0 0 29px;
+      height: 29px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: .8rem;
+      font-weight: 800;
+    }
+
+    .answer.correct { border-color: var(--correct); color: var(--correct); background: var(--correct-wash); }
+    .answer.correct .answer-letter { color: var(--correct); background: var(--surface); }
+    .answer.incorrect { border-color: var(--wrong); color: var(--wrong); background: var(--wrong-wash); animation: nudge .34s ease; }
+    .answer.incorrect .answer-letter { color: var(--wrong); background: var(--surface); }
+
+    .feedback {
+      min-height: 45px;
+      margin-top: 15px;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+
+    .feedback-copy { flex: 1; }
+    .feedback.good { color: var(--correct); animation: pop .38s ease; }
+    .feedback.bad { color: var(--wrong); animation: pop .38s ease; }
+    .feedback-emoji { font-size: 1.45rem; }
+
+    .footer { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .footer[hidden] { display: none; }
+    .footer-note { color: var(--muted); font-size: .8rem; }
+
+    .next-button {
+      min-height: 45px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 13px;
+      color: #fff;
+      background: #7257e8;
+      font-size: .9rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .18s ease, filter .18s ease;
+    }
+
+    :root[data-theme="dark"] .next-button { color: #211b36; background: #b7a5ff; }
+    .next-button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+    .next-button:disabled { opacity: .42; cursor: not-allowed; }
+
+    .result { padding: 35px 0 20px; text-align: center; animation: pop .5s ease both; }
+    .result-emoji { font-size: 4rem; }
+    .result h1 { margin: 15px 0 10px; }
+    .result p { max-width: 340px; margin: 0 auto 24px; color: var(--muted); line-height: 1.6; }
+    .result .next-button { min-width: 150px; }
+
+    .result .mission-control-button {
+      width: min(100%, 290px);
+      min-height: 76px;
+      padding: 11px 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      border: 1px solid #56688f;
+      border-radius: 15px;
+      color: #f3f6ff;
+      background: linear-gradient(135deg, #151d36, #25345a);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 8px 24px rgb(22 36 73 / 24%);
+      text-align: left;
+    }
+
+    .mission-control-button:hover:not(:disabled) {
+      border-color: #7ef0cf;
+      background: linear-gradient(135deg, #1a2845, #30466b);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 24px rgb(91 236 197 / 20%);
+    }
+
+    .mission-control-icon {
+      flex: 0 0 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgb(126 240 207 / 55%);
+      border-radius: 12px;
+      color: #91f3d4;
+      background: rgb(126 240 207 / 10%);
+      font-size: 1.35rem;
+    }
+
+    .mission-control-copy { flex: 1; display: grid; gap: 4px; }
+    .mission-control-status { color: #91f3d4; font-size: .64rem; font-weight: 800; letter-spacing: .13em; }
+    .mission-control-action { font-size: .98rem; font-weight: 750; }
+    .mission-control-ready { display: flex; align-items: center; gap: 6px; color: #aebbd4; font-size: .63rem; font-weight: 800; letter-spacing: .08em; }
+    .mission-control-dot { width: 7px; height: 7px; border-radius: 50%; background: #7ef0cf; box-shadow: 0 0 10px #7ef0cf; animation: beacon 1.8s ease-in-out infinite; }
+
+    @keyframes arrive { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes pop { 0% { opacity: 0; transform: scale(.85); } 75% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    @keyframes beacon { 50% { opacity: .45; box-shadow: 0 0 3px #7ef0cf; } }
+
+    @media (max-width: 480px) {
+      body { padding: 20px 14px; }
+      .quiz { padding: 23px 20px; border-radius: 23px; }
+      .question-area { min-height: 350px; padding-top: 25px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="quiz" aria-label="Space exploration quiz">
+    <header class="topline">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">🪐</span> Cosmic Quiz</div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle light and dark themes">🌙</button>
+    </header>
+
+    <section class="progress-block" aria-label="Quiz progress">
+      <div class="progress-label"><span id="progressText">Question 1 of 10</span><strong id="score">⭐ 0 points</strong></div>
+      <div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <section class="question-area" id="questionArea" aria-live="polite">
+      <div class="question-heading">
+        <span class="eyebrow">Mission briefing</span>
+        <span class="score-pill" id="questionNumber">01 / 10</span>
+      </div>
+      <h1 id="question">Loading your mission…</h1>
+      <div class="answers" id="answers"></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        <span class="feedback-copy">Choose your answer, space explorer!</span>
+        <span class="feedback-emoji" aria-hidden="true">🚀</span>
+      </div>
+    </section>
+
+    <footer class="footer" id="quizFooter">
+      <span class="footer-note">One giant leap at a time ✨</span>
+      <button class="next-button" id="nextButton" type="button" disabled>Lock it in</button>
+    </footer>
+  </main>
+
+  <script>
+    const questions = [
+      { question: "Which planet is known as the Red Planet?", answers: ["Venus", "Mars", "Jupiter", "Mercury"], correct: 1, fact: "Mars looks red because its surface is rich in rusty iron oxide." },
+      { question: "Who was the first human to walk on the Moon?", answers: ["Buzz Aldrin", "Yuri Gagarin", "Neil Armstrong", "Michael Collins"], correct: 2, fact: "Neil Armstrong took that historic first step on July 20, 1969." },
+      { question: "What is the name of our home galaxy?", answers: ["Andromeda", "Whirlpool Galaxy", "Sombrero Galaxy", "Milky Way"], correct: 3, fact: "Our Solar System lives in the Milky Way, a barred spiral galaxy." },
+      { question: "Which planet has the most prominent ring system?", answers: ["Saturn", "Neptune", "Earth", "Mars"], correct: 0, fact: "Saturn's spectacular rings are made mostly of ice and rocky pieces." },
+      { question: "What was the first artificial satellite in space?", answers: ["Explorer 1", "Sputnik 1", "Vostok 1", "Luna 2"], correct: 1, fact: "The Soviet Union launched Sputnik 1 in 1957." },
+      { question: "Which is the largest planet in our Solar System?", answers: ["Saturn", "Neptune", "Jupiter", "Uranus"], correct: 2, fact: "Jupiter is so huge that more than 1,300 Earths could fit inside it." },
+      { question: "What do astronauts wear to stay safe outside their spacecraft?", answers: ["A pressure suit", "A flight jacket", "A thermal blanket", "A diving suit"], correct: 0, fact: "A spacesuit provides oxygen, pressure, and protection from extreme temperatures." },
+      { question: "Which space telescope launched in 1990?", answers: ["Kepler", "Chandra", "James Webb", "Hubble"], correct: 3, fact: "The Hubble Space Telescope has transformed our view of the cosmos." },
+      { question: "What is the closest star to Earth?", answers: ["Sirius", "The Sun", "Proxima Centauri", "Alpha Centauri A"], correct: 1, fact: "The Sun is about 150 million kilometres (93 million miles) away." },
+      { question: "What force keeps planets in orbit around the Sun?", answers: ["Magnetism", "Friction", "Gravity", "Solar wind"], correct: 2, fact: "The Sun's gravity holds the planets in their sweeping orbits." }
+    ];
+
+    const root = document.documentElement;
+    let questionEl = document.getElementById("question");
+    let answersEl = document.getElementById("answers");
+    let feedbackEl = document.getElementById("feedback");
+    const nextButton = document.getElementById("nextButton");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const progressTrack = document.getElementById("progressTrack");
+    const scoreEl = document.getElementById("score");
+    let questionNumber = document.getElementById("questionNumber");
+    const questionArea = document.getElementById("questionArea");
+    const quizFooter = document.getElementById("quizFooter");
+    const themeToggle = document.getElementById("themeToggle");
+    let current = 0;
+    let score = 0;
+    let locked = false;
+
+    function renderQuestion() {
+      const item = questions[current];
+      locked = false;
+      progressText.textContent = `Question ${current + 1} of ${questions.length}`;
+      questionNumber.textContent = `${String(current + 1).padStart(2, "0")} / ${questions.length}`;
+      progressFill.style.width = `${(current / questions.length) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", current);
+      questionEl.textContent = item.question;
+      answersEl.replaceChildren();
+
+      item.answers.forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "answer";
+        button.innerHTML = `<span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${answer}</span>`;
+        button.addEventListener("click", () => chooseAnswer(index));
+        answersEl.append(button);
+      });
+
+      feedbackEl.className = "feedback";
+      feedbackEl.innerHTML = '<span class="feedback-copy">Choose your answer, space explorer!</span><span class="feedback-emoji" aria-hidden="true">🚀</span>';
+      nextButton.disabled = true;
+      nextButton.textContent = current === questions.length - 1 ? "See my score" : "Lock it in";
+    }
+
+    function chooseAnswer(selected) {
+      if (locked) return;
+      locked = true;
+      const item = questions[current];
+      const buttons = [...answersEl.querySelectorAll(".answer")];
+      buttons.forEach((button, index) => {
+        button.disabled = true;
+        if (index === item.correct) button.classList.add("correct");
+        else if (index === selected) button.classList.add("incorrect");
+      });
+
+      const isCorrect = selected === item.correct;
+      if (isCorrect) score += 1;
+      scoreEl.textContent = `⭐ ${score} ${score === 1 ? "point" : "points"}`;
+      feedbackEl.className = `feedback ${isCorrect ? "good" : "bad"}`;
+      const message = isCorrect
+        ? `Stellar! ${item.fact}`
+        : `Not quite! ${item.fact}`;
+      feedbackEl.innerHTML = `<span class="feedback-copy">${message}</span><span class="feedback-emoji" aria-hidden="true">${isCorrect ? "🌟" : "🛸"}</span>`;
+      nextButton.disabled = false;
+      nextButton.textContent = current === questions.length - 1 ? "See my score" : "Next question →";
+      progressFill.style.width = `${((current + 1) / questions.length) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", current + 1);
+    }
+
+    function showResults() {
+      const percent = score / questions.length;
+      const emoji = percent === 1 ? "🏆" : percent >= .7 ? "🌠" : percent >= .4 ? "🪐" : "🚀";
+      const heading = percent === 1 ? "Out of this world!" : percent >= .7 ? "Stellar work!" : percent >= .4 ? "Great exploring!" : "Mission complete!";
+      const message = percent === 1
+        ? "A perfect flight! You really know your way around the cosmos."
+        : `You got ${score} out of ${questions.length} correct. Every great explorer learns something new among the stars!`;
+
+      progressText.textContent = "Mission complete";
+      questionNumber.textContent = "★ / ★";
+      progressFill.style.width = "100%";
+      progressTrack.setAttribute("aria-valuenow", questions.length);
+      questionArea.innerHTML = `<div class="result"><div class="result-emoji" aria-hidden="true">${emoji}</div><h1>${heading}</h1><p>${message}</p><button class="next-button mission-control-button" id="playAgain" type="button" aria-label="Launch the space quiz again"><span class="mission-control-icon" aria-hidden="true">↻</span><span class="mission-control-copy"><span class="mission-control-status">MISSION CONTROL</span><span class="mission-control-action">Launch again</span></span><span class="mission-control-ready"><span class="mission-control-dot" aria-hidden="true"></span>READY</span></button></div>`;
+      quizFooter.hidden = true;
+      document.getElementById("playAgain").addEventListener("click", restart);
+    }
+
+    function restart() {
+      current = 0;
+      score = 0;
+      scoreEl.textContent = "⭐ 0 points";
+      quizFooter.hidden = false;
+      questionArea.innerHTML = `
+        <div class="question-heading"><span class="eyebrow">Mission briefing</span><span class="score-pill" id="questionNumber">01 / 10</span></div>
+        <h1 id="question"></h1><div class="answers" id="answers"></div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>`;
+      questionEl = document.getElementById("question");
+      answersEl = document.getElementById("answers");
+      feedbackEl = document.getElementById("feedback");
+      questionNumber = document.getElementById("questionNumber");
+      renderQuestion();
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (!locked) return;
+      if (current === questions.length - 1) showResults();
+      else {
+        current += 1;
+        renderQuestion();
+      }
+    });
+
+    themeToggle.addEventListener("click", () => {
+      const isDark = root.dataset.theme !== "dark";
+      root.dataset.theme = isDark ? "dark" : "light";
+      themeToggle.textContent = isDark ? "☀️" : "🌙";
+      themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
