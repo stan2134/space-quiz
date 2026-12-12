@@ -351,6 +351,25 @@
     let current = 0;
     let score = 0;
     let locked = false;
+    const themeStorageKey = "cosmicQuizTheme";
+
+    function applyTheme(theme) {
+      root.dataset.theme = theme;
+      const isDark = theme === "dark";
+      themeToggle.textContent = isDark ? "☀️" : "🌙";
+      themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+    }
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(themeStorageKey) === "dark" ? "dark" : "light";
+      } catch (error) {
+        console.warn("Unable to read the saved theme preference.", error);
+        return "light";
+      }
+    }
+
+    applyTheme(loadTheme());
 
     function renderQuestion() {
       const item = questions[current];
@@ -445,10 +464,13 @@
     });
 
     themeToggle.addEventListener("click", () => {
-      const isDark = root.dataset.theme !== "dark";
-      root.dataset.theme = isDark ? "dark" : "light";
-      themeToggle.textContent = isDark ? "☀️" : "🌙";
-      themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+      const theme = root.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(theme);
+      try {
+        localStorage.setItem(themeStorageKey, theme);
+      } catch (error) {
+        console.warn("Unable to save the theme preference.", error);
+      }
     });
 
     renderQuestion();
