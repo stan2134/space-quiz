@@ -232,6 +232,13 @@
     .result h1 { margin: 15px 0 10px; }
     .result p { max-width: 340px; margin: 0 auto 24px; color: var(--muted); line-height: 1.6; }
     .result .next-button { min-width: 150px; }
+    .result-actions { display: grid; gap: 11px; justify-items: center; }
+    .retry-button {
+      min-width: 150px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent-strong);
+      background: var(--accent-wash);
+    }
 
     .result .mission-control-button {
       width: min(100%, 290px);
@@ -348,16 +355,19 @@
     const questionArea = document.getElementById("questionArea");
     const quizFooter = document.getElementById("quizFooter");
     const themeToggle = document.getElementById("themeToggle");
+    let activeQuestions = [...questions];
+    let missedQuestions = [];
     let current = 0;
     let score = 0;
     let locked = false;
 
     function renderQuestion() {
-      const item = questions[current];
+      const item = activeQuestions[current];
       locked = false;
-      progressText.textContent = `Question ${current + 1} of ${questions.length}`;
-      questionNumber.textContent = `${String(current + 1).padStart(2, "0")} / ${questions.length}`;
-      progressFill.style.width = `${(current / questions.length) * 100}%`;
+      progressText.textContent = `Question ${current + 1} of ${activeQuestions.length}`;
+      progressTrack.setAttribute("aria-valuemax", activeQuestions.length);
+      questionNumber.textContent = `${String(current + 1).padStart(2, "0")} / ${activeQuestions.length}`;
+      progressFill.style.width = `${(current / activeQuestions.length) * 100}%`;
       progressTrack.setAttribute("aria-valuenow", current);
       questionEl.textContent = item.question;
       answersEl.replaceChildren();
@@ -374,13 +384,13 @@
       feedbackEl.className = "feedback";
       feedbackEl.innerHTML = '<span class="feedback-copy">Choose your answer, space explorer!</span><span class="feedback-emoji" aria-hidden="true">🚀</span>';
       nextButton.disabled = true;
-      nextButton.textContent = current === questions.length - 1 ? "See my score" : "Lock it in";
+      nextButton.textContent = current === activeQuestions.length - 1 ? "See my score" : "Lock it in";
     }
 
     function chooseAnswer(selected) {
       if (locked) return;
       locked = true;
-      const item = questions[current];
+      const item = activeQuestions[current];
       const buttons = [...answersEl.querySelectorAll(".answer")];
       buttons.forEach((button, index) => {
         button.disabled = true;
@@ -389,7 +399,11 @@
       });
 
       const isCorrect = selected === item.correct;
-      if (isCorrect) score += 1;
+      if (isCorrect) {
+        score += 1;
+      } else {
+        missedQuestions.push(item);
+      }
       scoreEl.textContent = `⭐ ${score} ${score === 1 ? "point" : "points"}`;
       feedbackEl.className = `feedback ${isCorrect ? "good" : "bad"}`;
       const message = isCorrect
@@ -397,47 +411,66 @@
         : `Not quite! ${item.fact}`;
       feedbackEl.innerHTML = `<span class="feedback-copy">${message}</span><span class="feedback-emoji" aria-hidden="true">${isCorrect ? "🌟" : "🛸"}</span>`;
       nextButton.disabled = false;
-      nextButton.textContent = current === questions.length - 1 ? "See my score" : "Next question →";
-      progressFill.style.width = `${((current + 1) / questions.length) * 100}%`;
+      nextButton.textContent = current === activeQuestions.length - 1 ? "See my score" : "Next question →";
+      progressFill.style.width = `${((current + 1) / activeQuestions.length) * 100}%`;
       progressTrack.setAttribute("aria-valuenow", current + 1);
     }
 
     function showResults() {
-      const percent = score / questions.length;
+      const percent = score / activeQuestions.length;
       const emoji = percent === 1 ? "🏆" : percent >= .7 ? "🌠" : percent >= .4 ? "🪐" : "🚀";
       const heading = percent === 1 ? "Out of this world!" : percent >= .7 ? "Stellar work!" : percent >= .4 ? "Great exploring!" : "Mission complete!";
       const message = percent === 1
         ? "A perfect flight! You really know your way around the cosmos."
-        : `You got ${score} out of ${questions.length} correct. Every great explorer learns something new among the stars!`;
+        : `You got ${score} out of ${activeQuestions.length} correct. Every great explorer learns something new among the stars!`;
 
       progressText.textContent = "Mission complete";
       questionNumber.textContent = "★ / ★";
       progressFill.style.width = "100%";
-      progressTrack.setAttribute("aria-valuenow", questions.length);
-      questionArea.innerHTML = `<div class="result"><div class="result-emoji" aria-hidden="true">${emoji}</div><h1>${heading}</h1><p>${message}</p><button class="next-button mission-control-button" id="playAgain" type="button" aria-label="Launch the space quiz again"><span class="mission-control-icon" aria-hidden="true">↻</span><span class="mission-control-copy"><span class="mission-control-status">MISSION CONTROL</span><span class="mission-control-action">Launch again</span></span><span class="mission-control-ready"><span class="mission-control-dot" aria-hidden="true"></span>READY</span></button></div>`;
+      progressTrack.setAttribute("aria-valuemax", activeQuestions.length);
+      progressTrack.setAttribute("aria-valuenow", activeQuestions.length);
+      const retryButton = missedQuestions.length
+        ? `<button class="next-button retry-button" id="retryMissed" type="button" aria-label="Retry only the questions missed in this run">Retry missed questions</button>`
+        : "";
+      questionArea.innerHTML = `<div class="result"><div class="result-emoji" aria-hidden="true">${emoji}</div><h1>${heading}</h1><p>${message}</p><div class="result-actions">${retryButton}<button class="next-button mission-control-button" id="playAgain" type="button" aria-label="Launch the space quiz again"><span class="mission-control-icon" aria-hidden="true">↻</span><span class="mission-control-copy"><span class="mission-control-status">MISSION CONTROL</span><span class="mission-control-action">Launch again</span></span><span class="mission-control-ready"><span class="mission-control-dot" aria-hidden="true"></span>READY</span></button></div></div>`;
       quizFooter.hidden = true;
       document.getElementById("playAgain").addEventListener("click", restart);
+      if (missedQuestions.length) {
+        document.getElementById("retryMissed").addEventListener("click", retryMissed);
+      }
     }
 
     function restart() {
+      startQuiz([...questions]);
+    }
+
+    function retryMissed() {
+      startQuiz([...missedQuestions]);
+    }
+
+    function startQuiz(questionSet) {
       current = 0;
       score = 0;
+      locked = false;
+      activeQuestions = [...questionSet];
+      missedQuestions = [];
       scoreEl.textContent = "⭐ 0 points";
       quizFooter.hidden = false;
       questionArea.innerHTML = `
-        <div class="question-heading"><span class="eyebrow">Mission briefing</span><span class="score-pill" id="questionNumber">01 / 10</span></div>
+        <div class="question-heading"><span class="eyebrow">Mission briefing</span><span class="score-pill" id="questionNumber">01 / ${activeQuestions.length}</span></div>
         <h1 id="question"></h1><div class="answers" id="answers"></div>
         <div class="feedback" id="feedback" role="status" aria-live="polite"></div>`;
       questionEl = document.getElementById("question");
       answersEl = document.getElementById("answers");
       feedbackEl = document.getElementById("feedback");
       questionNumber = document.getElementById("questionNumber");
+      progressTrack.setAttribute("aria-valuemax", activeQuestions.length);
       renderQuestion();
     }
 
     nextButton.addEventListener("click", () => {
       if (!locked) return;
-      if (current === questions.length - 1) showResults();
+      if (current === activeQuestions.length - 1) showResults();
       else {
         current += 1;
         renderQuestion();
